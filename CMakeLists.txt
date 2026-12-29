@@ -42,6 +42,7 @@ if(BUILD_TESTING)
   target_include_directories(roundtrip PRIVATE ${ZSTD_INCLUDE_DIR})
   add_test(NAME roundtrip COMMAND roundtrip)
   add_test(NAME published-koi COMMAND wsp verify "${CMAKE_CURRENT_SOURCE_DIR}/docs/pond/koi.wsp")
+  add_test(NAME published-registered COMMAND wsp verify "${CMAKE_CURRENT_SOURCE_DIR}/docs/pond/registered.wsp")
   if(WINDSPLAT_METAL)
     target_link_libraries(roundtrip PRIVATE windsplat_metal)
     target_compile_definitions(roundtrip PRIVATE WINDSPLAT_TEST_METAL)
@@ -69,10 +70,18 @@ endif()
 if(TARGET wind_reader)
   set(pond_dir "${CMAKE_BINARY_DIR}/pond-viewer")
   file(MAKE_DIRECTORY "${pond_dir}")
-  foreach(asset project.godot pond.gd koi.gdshader wind.gdextension)
+  foreach(asset project.godot pond.gd koi.gdshader wind.gdextension
+                relief.gd relief.gdshader pond_water.gdshader)
     configure_file("examples/godot/${asset}" "${pond_dir}/${asset}" COPYONLY)
   endforeach()
   add_custom_command(TARGET wind_reader POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:wind_reader>" "${pond_dir}/"
     VERBATIM)
+  if(TARGET wind_metal)
+    configure_file(examples/godot/wind_metal.gdextension "${pond_dir}/wind_metal.gdextension" COPYONLY)
+    configure_file(metal/reconstruct.metal "${pond_dir}/reconstruct.metal" COPYONLY)
+    add_custom_command(TARGET wind_metal POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:wind_metal>" "${pond_dir}/"
+      VERBATIM)
+  endif()
 endif()

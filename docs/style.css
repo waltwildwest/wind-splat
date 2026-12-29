@@ -246,3 +246,26 @@ footer .brand{font-size:20px}
 @media(prefers-reduced-motion:reduce){
   a,button{transition:none}
 }
+
+#registered{margin-top:clamp(32px,4vw,60px);border-block:1px solid var(--line)}
+#registered summary{list-style:none;display:flex;align-items:center;gap:18px;cursor:pointer;min-height:80px;padding:15px 6px 15px 0;font-size:20px;font-weight:690;letter-spacing:-.04em}
+#registered summary::-webkit-details-marker{display:none}
+#registered summary::after{content:"+";font:400 26px/1 var(--mono);color:var(--red)}
+#registered[open] summary::after{content:"−"}
+#registered summary:hover span:first-child{color:var(--red)}
+#registered small,#registered .amount{font:500 14px/1.4 var(--mono);letter-spacing:0;color:var(--muted)}
+#registered small{padding-left:12px;font-size:12px}
+#registered .amount{margin-left:auto}
+#registered .columns{padding:25px 0 34px}
+#registered table{width:100%;border-collapse:collapse;font-size:14px}
+#registered th,#registered td{border-bottom:1px solid var(--line);text-align:left;padding:10px 0}
+#registered :is(th,td):last-child{text-align:right;padding-left:8px}
+#registered td:last-child{font:500 14px/1 var(--mono)}
+@media(max-width:620px){
+  #registered summary{display:grid;grid-template-columns:1fr 24px;gap:7px;font-size:17px}
+  #registered summary::after{grid-area:1/2/3/3;justify-self:end}
+  #registered .amount{font-size:12px;margin:0}
+  #registered small{font-size:11px;padding-left:6px}
+  #registered .columns{gap:20px;padding-top:16px}
+  #registered table,#registered td:last-child{font-size:13px}
+}

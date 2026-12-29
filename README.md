@@ -15,7 +15,7 @@ The demo generates a four-second loop of two koi entirely in C++. Each drawing c
 ### What you get
 
 - **Ordered animation** for sequences of 32-byte records. The [koi demo](examples/pond.cpp) compresses 77.56 MB into a 9.70 MB stream. Temporal prediction saves 18.73% compared with independent packets at level 16. These are sample results.
-- **Registered animation** for 16-byte splats fitted to a camera grid. Explore block motion, persistent matches, split and merge prediction and accelerated decoding. An [original registered example](examples/relief.cpp) exercises all four stages.
+- **Registered animation** for 16-byte splats fitted to a camera grid. Explore block motion, persistent matches, split and merge prediction and accelerated decoding. [Run the registered example in Godot](docs/Godot.md#registered-pond) or [get its WSP6 file](https://waltwildwest.github.io/wind-splat/pond/registered.wsp). It compresses 30.22 MB of fitted records into 6.12 MB.
 - **Playback** through the C++ library, the [Godot viewer](docs/Godot.md) or an optional [Metal path](docs/Metal.md) for compatible WSP6 streams. The [web demo](docs/pond/reader.mjs) reads the bundled WSP2 stream directly.
 
 WindSplat starts with fitted splats. It preserves the input records, their order and the authored timing. Converting images, video, PLY or SPZ into splats is a separate step.
@@ -33,6 +33,8 @@ build/wsp info pond.wsp
 build/wsp verify pond.wsp
 build/wsp bench pond.wsp
 ```
+
+The two ready-to-play files are [the ordered 3D koi](docs/pond/koi.wsp) for the web demo and [the registered pond](docs/pond/registered.wsp) for the WSP6 example. Try `build/wsp info docs/pond/registered.wsp` or `build/wsp bench docs/pond/registered.wsp`.
 
 The generator decodes every drawing and compares it against the original before reporting success. The preview renderer writes a sequence of PPM images. To make a silent movie with FFmpeg, run
 

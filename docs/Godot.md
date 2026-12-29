@@ -17,6 +17,47 @@ godot --path build/pond-viewer --script res://pond.gd -- "$PWD/demo.wsp"
 
 On macOS the last command may need `/Applications/Godot.app/Contents/MacOS/Godot` in place of `godot`. For Homebrew installs set `CMAKE_PREFIX_PATH` to your Zstandard prefix. The CMake target copies the library and project files to the build tree. Use the library with a compatible engine architecture. Redistribution of your compiled plugin must account for the separate godot-cpp and Zstandard licenses.
 
+## Registered pond
+
+The second viewer plays [registered.wsp](pond/registered.wsp) directly. It uses a 768 × 480 capture grid and 48 drawings held for one, two or three ticks. The fish are stored as splats. A shader renders the water at playback. The shadow uses the same batch and texture as the fish, so it requires no additional decode or upload.
+
+With the CPU adapter built as above, run this command from the repository root.
+
+```sh
+godot --path build/pond-viewer --script res://relief.gd -- "$PWD/docs/pond/registered.wsp"
+```
+
+Drag to change the light and see a shallow depth shift. **R** returns to the front view. **Space** pauses or resumes, the arrow keys move by one tick, **D** switches to points, **L** toggles lighting and **Escape** closes the viewer. A registered surface can reveal gaps if pushed too far. This example limits the tilt. Use the original 32-byte viewer for wider camera changes.
+
+### Optional GPU reader
+
+On Apple silicon use the [Metal requirements](Metal.md) and a separate build directory. The CPU and Metal readers can share this viewer. CMake copies the descriptors, kernel and libraries beside the example.
+
+```sh
+cmake -S . -B build-bridge -DCMAKE_BUILD_TYPE=Release \
+  -DWINDSPLAT_METAL=ON -DWINDSPLAT_GODOT_CPP=/absolute/path/to/godot-cpp \
+  -DGODOTCPP_BUILD_PROFILE="$PWD/examples/metal_profile.json"
+cmake --build build-bridge --target wind_reader wind_metal --parallel 2
+godot --path build-bridge/pond-viewer --script res://relief.gd -- "$PWD/docs/pond/registered.wsp" --metal
+```
+
+Use the Compatibility renderer and its default render thread settings. Omit `--metal` to use the CPU decoder. The CPU example can also play the matching WSP3, WSP4 and WSP5 intermediates from the [measurement driver](Measurements.md). Metal expects WSP6. The [display shader](../examples/godot/relief.gdshader) assumes the footprint, depth and slope units used by [relief.cpp](../examples/relief.cpp).
+
+### Compare the two paths
+
+Append `--verify` after the stream path to freeze the background, check both fish are visible and compare every hold and revisit. Leave the window at the same size throughout both runs. The viewer requests exactly 48 pages across 96 ticks, followed by four seeks. Each printed digest covers the rendered viewport. Compare runs on the same machine, engine and graphics settings.
+
+```sh
+godot --path build-bridge/pond-viewer --script res://relief.gd -- "$PWD/docs/pond/registered.wsp" --verify > cpu.log
+godot --path build-bridge/pond-viewer --script res://relief.gd -- "$PWD/docs/pond/registered.wsp" --metal --verify > metal.log
+grep '^WSP_RELIEF_OK 100 frames' cpu.log metal.log
+grep '^WSP_PIXEL ' cpu.log > cpu.frames
+grep '^WSP_PIXEL ' metal.log > metal.frames
+test "$(wc -l < cpu.frames)" -eq 100 && cmp cpu.frames metal.frames
+```
+
+Add `--capture /path/to/new.png` to save the thirteenth tick during verification. These checks read pixels back and intentionally step every tick. Use [the native verifier](Metal.md#measure-sustained-throughput) for throughput measurements.
+
 ## Adapter
 
 `WindStream.start(absolute_path, max_workers = 2)` opens a regular filesystem file and returns a dictionary keyed by start tick. Each value is an array of drawing index, count, Vector4 metadata and hold duration. `WindStream.page(index)` returns the binary records in a PackedByteArray. The same reader also accepts WSP3, WSP4, WSP5 and WSP6. Rebuild the extension after upgrading the codec. Supply a renderer for the 16-byte layout when using that profile.

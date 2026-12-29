@@ -16,7 +16,7 @@ cd build-metal
 ./wsp-metal-check reconstruct.metal fixture.wsp --throughput 6 > throughput.csv
 ```
 
-For a larger workload with motion and contours, [generate the 48-drawing registered example](Measurements.md#registered-animation). It runs through the same verifier.
+A 48-drawing [registered sample](pond/registered.wsp) exercises motion and contours. From `build-metal`, run `./wsp-metal-check reconstruct.metal ../docs/pond/registered.wsp 1 48`. You can [regenerate the data](Measurements.md#registered-animation) or [run it in Godot](Godot.md#registered-pond).
 
 The optional fixture is a small six-drawing synthetic test with variable holds and a cut. Use a new filename. It exercises the real tree, prediction and entropy paths. For performance work supply your own full-size input. No production art is required to run the tests.
 
@@ -59,7 +59,7 @@ cmake -S . -B build-bridge -DCMAKE_BUILD_TYPE=Release \
 cmake --build build-bridge --target wind_metal --parallel 2
 ```
 
-Copy the built library and matching `reconstruct.metal` into the project. Use `wind_metal_init` as the GDExtension entry point. For example, place this descriptor alongside the library and adjust the paths and target to your build.
+CMake stages the extension, shader and [registered viewer](Godot.md#registered-pond) under `build-bridge/pond-viewer`. To integrate the adapter into your own project, copy the built library and matching `reconstruct.metal` into it. Use `wind_metal_init` as the GDExtension entry point. For example, place this descriptor alongside the library and adjust the paths and target to your build.
 
 ```ini
 [configuration]

@@ -127,6 +127,33 @@
           <a href="#demo" class="text-link">Go to the player <svg aria-hidden="true"><use href="#external"/></svg></a></div>
         </article>
       </div>
+      <details id="registered">
+        <summary>
+          <span>Registered splats <small>WSP3–6</small></span>
+          <span class="amount">30.22 MB → 6.12 MB</span>
+        </summary>
+        <div class="columns">
+          <article>
+            <h3>The same koi, fitted to a grid</h3>
+            <p>This second sample projects the fish onto a 768 × 480 grid. It holds 48 drawings for one, two or three ticks each. The lossless comparison starts after fitting, with 1,888,648 new 16-byte records.</p>
+            <p class="note">WSP5 gave the smallest file here. WSP6 adds 1,263 bytes and supports the optional Metal playback path.</p>
+            <a class="text-link" href="pond/registered.wsp" download="registered.wsp">Download WSP6 <svg aria-hidden="true"><use href="#down"/></svg></a>
+          </article>
+          <div>
+            <table aria-label="Registered koi at level 9">
+              <thead><tr><th>Compression stage</th><th>Bytes</th></tr></thead>
+              <tbody>
+                <tr><td>Raw registered records</td><td>30,218,368</td></tr>
+                <tr><td>WSP3 · Motion prediction</td><td>6,651,792</td></tr>
+                <tr><td>WSP4 · Tracking and contexts</td><td>6,416,900</td></tr>
+                <tr><td>WSP5 · Splits and merges</td><td>6,117,109</td></tr>
+                <tr><td>WSP6 · Interleaved decoding</td><td>6,118,372</td></tr>
+              </tbody>
+            </table>
+            <a class="text-link" href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Godot.md#registered-pond">Play it in Godot <svg aria-hidden="true"><use href="#external"/></svg></a>
+          </div>
+        </div>
+      </details>
     </section>
     <section id="start-here">
       <div class="wrap starter">
@@ -157,7 +184,7 @@ build/wsp bench docs/pond/koi.wsp</code></pre>
       </div>
       <div class="resources">
         <a href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Format.md"><strong>Wire format <svg aria-hidden="true"><use href="#external"/></svg></strong><span>Ordered bytes, motion prediction, tracking and split or merge coding in WSP2–6.</span></a>
-        <a href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Godot.md"><strong>Godot viewer <svg aria-hidden="true"><use href="#external"/></svg></strong><span>Read the koi stream, prefetch drawings and step through the animation in Godot 4.5.</span></a>
+        <a href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Godot.md"><strong>Godot viewer <svg aria-hidden="true"><use href="#external"/></svg></strong><span>Play both sample streams, explore lighting and check held drawings in Godot 4.5+.</span></a>
         <a href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Metal.md"><strong>Metal playback <svg aria-hidden="true"><use href="#external"/></svg></strong><span>Use the optional Apple silicon reader for registered 16-byte WSP6 streams.</span></a>
       </div>
       <p class="scope">WindSplat is an experimental codec for already fitted splats. Lossless means every input record, its order and its timing survive. Fitting splats from images and video is a separate step.</p>

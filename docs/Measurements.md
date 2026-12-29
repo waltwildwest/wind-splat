@@ -77,10 +77,12 @@ build/wsp bench plates6.wsp
 
 ### Check the GPU path
 
-On a supported Mac, [build the optional reader](Metal.md#build-and-check) in `build-metal`. After generating `results` above, compare both reconstruction routes to C++ and exercise 48 more seeks.
+[Download the measured WSP6 stream](pond/registered.wsp) or [play it in Godot](Godot.md#registered-pond). The bundled file has SHA-256 `b1c3608bf7b0ce32a86f99a1cb9c2e7b9a11649376acd936468741e421138fbe`.
+
+On a supported Mac, [build the optional reader](Metal.md#build-and-check) in `build-metal`. Compare both reconstruction routes to C++ and exercise 48 more seeks. Replace `docs/pond/registered.wsp` with `results/plates6.wsp` to check your own build.
 
 ```sh
-build-metal/wsp-metal-check build-metal/reconstruct.metal results/plates6.wsp 1 48 > comparison.csv
+build-metal/wsp-metal-check build-metal/reconstruct.metal docs/pond/registered.wsp 1 48 > comparison.csv
 ```
 
 Both routes returned exactly the source bytes, timing, metadata and zero padding in the reference run. The GPU verifier can also time sustained throughput. Sequential decode speed, GPU throughput and on-time presentation in a game measure different work. The player still needs to schedule, upload, render and present its frames.

@@ -1,6 +1,7 @@
 build*/
 *.wsp
 !docs/pond/koi.wsp
+!docs/pond/registered.wsp
 *.splat
 *.ppm
 *.mp4

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>WindSplat — Lossless animation for 3D Gaussian splats</title>
+  <meta name="description" content="Play, rotate and inspect two koi decoded from a 9.70 MB WindSplat stream. An open-source C++ codec for lossless, seekable Gaussian splat animation.">
+  <link rel="canonical" href="https://waltwildwest.github.io/wind-splat/">
+  <meta name="theme-color" content="#f8f7f2">
+  <meta property="og:title" content="WindSplat — Gaussian splats in motion">
+  <meta property="og:description" content="Lossless, seekable splat animation. Try the interactive koi demo and reproduce the compression results in C++.">
+  <meta property="og:url" content="https://waltwildwest.github.io/wind-splat/">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://waltwildwest.github.io/wind-splat/preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Two koi rendered from animated Gaussian splats in a teal pond, alongside the WindSplat wordmark.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="WindSplat — Gaussian splats in motion">
+  <meta name="twitter:description" content="A lossless, seekable codec for animated 3D Gaussians. Open source under MIT.">
+  <meta name="twitter:image" content="https://waltwildwest.github.io/wind-splat/preview.jpg">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="preload" href="vendor/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+  <noscript><style>.status,.transport,.tools{display:none}</style></noscript>
+</head>
+<body id="top">
+  <svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5.5 18.5 18.5 5.5M6 5.5h12.5V18"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24">
+      <path stroke="none" fill="currentColor" d="M12 .9a11.4 11.4 0 0 0-3.6 22.2c.57.11.78-.24.78-.54v-2.12c-3.16.69-3.83-1.35-3.83-1.35-.52-1.32-1.27-1.67-1.27-1.67-1.03-.71.08-.69.08-.69 1.15.08 1.75 1.17 1.75 1.17 1.01 1.74 2.66 1.24 3.31.95.1-.74.4-1.24.72-1.52-2.52-.28-5.17-1.26-5.17-5.62 0-1.24.44-2.26 1.17-3.06-.11-.29-.51-1.45.11-3.02 0 0 .96-.31 3.13 1.17a10.9 10.9 0 0 1 5.7 0c2.17-1.48 3.13-1.17 3.13-1.17.62 1.57.23 2.73.11 3.02.73.8 1.17 1.82 1.17 3.06 0 4.37-2.66 5.33-5.2 5.61.41.35.77 1.05.77 2.12v3.12c0 .31.21.66.79.55A11.4 11.4 0 0 0 12 .9Z"/>
+    </symbol>
+    <symbol id="orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-30 12 12)"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M6 7a8 8 0 0 1 8-3m4 13a8 8 0 0 1-8 3"/></symbol>
+    <symbol id="home" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 7M4 4v6h6"/></symbol>
+    <symbol id="start" viewBox="0 0 24 24"><path d="M6 4.5 19 12 6 19.5z" fill="currentColor"/></symbol>
+    <symbol id="stop" viewBox="0 0 24 24"><path d="M8.4 5.5v13m7.2 0v-13" stroke-width="4"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="M5.5 6 14 12l-8.5 6z" fill="currentColor"/><path d="M18 6v12"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 15V5a2 2 0 0 1 2-2h10"/></symbol>
+  </svg>
+  <a class="skip" href="#demo">Skip to the player</a>
+  <header class="wrap">
+    <a href="#top" class="brand"><img src="mark.svg" width="38" height="38" alt="">WindSplat</a>
+    <nav aria-label="Main">
+      <a href="#compression">Compression</a>
+      <a href="#start-here">Quick start</a>
+      <a href="https://github.com/waltwildwest/wind-splat#readme">Docs <svg aria-hidden="true"><use href="#external"/></svg></a>
+    </nav>
+    <a class="source" href="https://github.com/waltwildwest/wind-splat"><svg aria-hidden="true"><use href="#github"/></svg>GitHub</a>
+  </header>
+  <main>
+    <section class="wrap intro" aria-labelledby="headline">
+      <div class="lead">
+        <div class="eyebrow"><b></b>Open source <span>·</span> v0.6.0 <span>·</span> MIT</div>
+        <h1 id="headline">Gaussian splats <br><em>in motion.</em></h1>
+        <p>A lossless codec for animated 3D Gaussian splats. Compress a sequence, jump to any drawing and render it from your own camera.</p>
+        <div class="actions">
+          <a class="primary" href="https://github.com/waltwildwest/wind-splat/archive/refs/heads/main.zip" title="Download the C++ source and samples as a ZIP file">Get the codec <svg aria-hidden="true"><use href="#down"/></svg></a>
+          <a class="secondary" href="pond/koi.wsp" download="koi.wsp" title="Download koi.wsp · 9.70 MB">Sample .wsp<svg aria-hidden="true"><use href="#down"/></svg></a>
+        </div>
+      </div>
+      <figure id="demo" aria-label="Interactive koi pond">
+        <div class="stage" id="stage">
+          <img class="poster" src="pond/still.webp" alt="Two koi swimming in a turquoise pond, rendered from the example stream." fetchpriority="high">
+          <canvas id="pond" width="960" height="650" tabindex="0" aria-label="3D koi. Drag or use W A S D to orbit. Left and right arrows step, space plays or pauses and R resets the view."></canvas>
+          <div class="tools">
+            <button type="button" id="reset" title="Reset view (R)" disabled><svg aria-hidden="true"><use href="#orbit"/></svg><span>Drag to orbit</span></button>
+            <div class="modes" role="group" aria-label="Display mode">
+              <button type="button" id="splats" aria-pressed="true" disabled>Splats</button>
+              <button type="button" id="points" aria-pressed="false" disabled>Points</button>
+            </div>
+          </div>
+          <div class="status" id="status" role="status">
+            <span id="message">Opening koi.wsp …</span>
+            <button type="button" id="load" hidden>Load demo · 9.70 MB</button>
+          </div>
+          <noscript><p>Enable JavaScript to orbit this scene.</p></noscript>
+          <div class="transport">
+            <button type="button" id="play" aria-label="Play" disabled><svg aria-hidden="true"><use href="#start"/></svg></button>
+            <button type="button" id="previous" aria-label="Previous drawing" title="Previous drawing" disabled><svg aria-hidden="true"><use href="#next"/></svg></button>
+            <button type="button" id="nextFrame" aria-label="Next drawing" title="Next drawing" disabled><svg aria-hidden="true"><use href="#next"/></svg></button>
+            <input id="seek" type="range" value="0" min="0" max="95" aria-label="Drawing" disabled>
+            <span id="counter">01<span> / 96</span></span>
+          </div>
+        </div>
+        <figcaption><span><strong>Koi pond</strong> <span class="profile">WSP2</span></span><span>25,248 splats per drawing <i>·</i> 24 fps</span></figcaption>
+      </figure>
+    </section>
+    <section class="wrap results" aria-label="Koi sample results">
+      <div><strong>7.99<em>×</em></strong><span>compression<br>on this sample</span></div>
+      <div><strong>96<em>/</em>96</strong><span>drawings restored<br>byte for byte</span></div>
+      <div><strong>1<em>–</em>2</strong><span>packets to decode<br>any drawing</span></div>
+    </section>
+    <section id="compression" class="wrap explain">
+      <div class="section-title">
+        <div class="eyebrow"><b></b>Compression</div>
+        <h2>Inside the <em>stream.</em></h2>
+      </div>
+      <div class="columns">
+        <article>
+          <h3>From 77.56 MB to 9.70 MB</h3>
+          <p>First, compress each drawing on its own. Then let nearby drawings reuse a keyframe. On these koi, that second step saves another <strong>18.7%</strong>.</p>
+          <div class="bars" aria-label="Complete stream sizes in decimal megabytes">
+            <div title="77,561,856 bytes"><span>Raw splats</span><strong>77.56 MB</strong><i style="--width:100%"></i></div>
+            <div title="11,940,948 bytes"><span>Independent drawings</span><strong>11.94 MB</strong><i style="--width:15.395%"></i></div>
+            <div title="9,704,009 bytes"><span>Keyframes + deltas</span><strong>9.70 MB</strong><i style="--width:12.512%"></i></div>
+          </div>
+          <p class="note">Four seconds of synthetic, ordered 32-byte records. Both streams use Zstandard level 16. Results vary with motion and point order.</p>
+          <a class="text-link" href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Measurements.md">Reproduce the numbers <svg aria-hidden="true"><use href="#external"/></svg></a>
+        </article>
+        <article>
+          <h3>One keyframe away</h3>
+          <p>A delta points straight to its keyframe. Pick a drawing below to see the exact packets a fresh decoder needs to read.</p>
+          <div id="inspect" hidden>
+            <div class="legend"><span>Keyframe</span><span>Delta</span><span>Selected</span></div>
+            <div class="graph">
+              <div id="packets" aria-hidden="true"></div>
+              <input id="select" type="range" min="0" max="95" value="18" aria-label="Inspect packet for drawing">
+            </div>
+            <div class="ticks"><span>01</span><span>24</span><span>48</span><span>72</span><span>96</span></div>
+            <div class="bill"><span id="cost"></span><strong id="bytes"></strong></div>
+            <button type="button" class="text-link" id="jump">View drawing 19 <svg aria-hidden="true"><use href="#external"/></svg></button>
+          </div>
+          <div id="empty-chart"><p class="note">Eight keyframes anchor 88 deltas. The index records the start time, hold length and byte offset of each drawing. Load the player to explore the packets.</p>
+          <a href="#demo" class="text-link">Go to the player <svg aria-hidden="true"><use href="#external"/></svg></a></div>
+        </article>
+      </div>
+    </section>
+    <section id="start-here">
+      <div class="wrap starter">
+        <div class="install">
+          <div class="eyebrow"><b></b>Quick start</div>
+          <h2>Try it <em>locally.</em></h2>
+          <p>Use a little-endian machine with Git, a C++17 compiler, CMake 3.20+ and the Zstandard development library.</p>
+          <p>Generate the koi from scratch and benchmark the published stream. The sample runs offline once you have the source and dependencies.</p>
+          <a class="text-link" href="https://github.com/waltwildwest/wind-splat#encode-your-own-shot">Encode your own sequence <svg aria-hidden="true"><use href="#external"/></svg></a>
+        </div>
+        <div class="shell">
+          <div><span>Terminal · macOS / Linux</span><button type="button" id="copy" hidden><svg aria-hidden="true"><use href="#copy"/></svg><span>Copy</span></button></div>
+          <pre tabindex="0" aria-label="Quick start commands"><code id="commands">git clone https://github.com/waltwildwest/wind-splat.git
+cd wind-splat
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 2
+ctest --test-dir build --output-on-failure
+build/pond make pond.wsp
+build/wsp verify docs/pond/koi.wsp
+build/wsp bench docs/pond/koi.wsp</code></pre>
+        </div>
+      </div>
+    </section>
+    <section class="wrap docs" aria-label="Documentation">
+      <div class="section-title">
+        <div class="eyebrow"><b></b>Implementation</div>
+        <h2>Under the <em>hood.</em></h2>
+      </div>
+      <div class="resources">
+        <a href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Format.md"><strong>Wire format <svg aria-hidden="true"><use href="#external"/></svg></strong><span>Ordered bytes, motion prediction, tracking and split or merge coding in WSP2–6.</span></a>
+        <a href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Godot.md"><strong>Godot viewer <svg aria-hidden="true"><use href="#external"/></svg></strong><span>Read the koi stream, prefetch drawings and step through the animation in Godot 4.5.</span></a>
+        <a href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Metal.md"><strong>Metal playback <svg aria-hidden="true"><use href="#external"/></svg></strong><span>Use the optional Apple silicon reader for registered 16-byte WSP6 streams.</span></a>
+      </div>
+      <p class="scope">WindSplat is an experimental codec for already fitted splats. Lossless means every input record, its order and its timing survive. Fitting splats from images and video is a separate step.</p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="#top" class="brand"><img src="mark.svg" width="30" height="30" alt="">WindSplat</a>
+    <div><a href="https://github.com/waltwildwest/wind-splat/blob/main/LICENSE">MIT license</a><a href="https://github.com/waltwildwest/wind-splat/blob/main/NOTICE.md">Credits</a><a href="https://github.com/waltwildwest/wind-splat">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a></div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,29 @@
+name: build
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libzstd-dev
+      - if: runner.os == 'macOS'
+        run: |
+          brew list zstd >/dev/null || brew install zstd
+          echo "CMAKE_PREFIX_PATH=$(brew --prefix zstd)" >> "$GITHUB_ENV"
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build --output-on-failure
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/web.mjs build/wsp
+      - if: runner.os == 'Linux'
+        run: python3 tools/measure.py build --profile registered

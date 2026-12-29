@@ -328,6 +328,10 @@ struct Pose {
     Frame sites;
     Bytes bytes;
     bool spatial = false;
+#ifdef WINDSPLAT_INSPECT
+    // Optional educational viewer data. No stream changes or release-build cost.
+    Bytes unsorted_guide, guide;
+#endif
 };
 struct Candidate {
     Bytes key, delta;
@@ -602,10 +606,18 @@ void scatter(Pose& pose, const Bytes& data, size_t first, size_t end,
         base += count;
     }
     pose.bytes.resize(n * 16);
+#ifdef WINDSPLAT_INSPECT
+    const bool inspect = pose.unsorted_guide.size() == n * 4u;
+    pose.guide.resize(inspect ? n * 4u : 0);
+#endif
     auto emit = [&](unsigned at, const Site& site) {
         auto p = site.p;
         correlate(p);
         memcpy(pose.bytes.data() + 16 * at, &p, 16);
+#ifdef WINDSPLAT_INSPECT
+        if (inspect)
+            memcpy(pose.guide.data() + 4 * at, pose.unsorted_guide.data() + 4 * (&site - f.data()), 4);
+#endif
     };
     for (const auto& q : f)
         emit(start[bucket(q)]++, q);
@@ -960,6 +972,10 @@ struct Decoder::State {
             target.bytes.reserve(capacity * 16);
         }
         inflate(i);
+#ifdef WINDSPLAT_INSPECT
+        target.unsorted_guide.clear();
+        target.guide.clear();
+#endif
         if (e.lattice)
             lattice::unpack(raw, e.count, Grid(o), reference, e.key == i, target, e.coding, tree,
                             scratch);
@@ -1266,6 +1282,13 @@ unsigned Decoder::find(uint32_t tick) const {
                        [](auto t, auto& e) { return t < e.frame; }) -
            entries.begin() - 1;
 }
+#ifdef WINDSPLAT_INSPECT
+const Bytes& Decoder::inspect(unsigned i) {
+    decode(i);
+    const auto& e = index().at(i);
+    return e.key == i ? state->anchor.guide : state->working.guide;
+}
+#endif
 const Bytes& Decoder::decode(unsigned i) {
     auto& s = *state;
     auto key = index().at(i).key;

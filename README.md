@@ -1,24 +1,28 @@
 # WindSplat
 
-**A lossless, seekable codec for animated 3D Gaussian splats.**
+**A lossless, seekable codec for animated Gaussian splats.** C++17 · MIT · Experimental v0.6.0
 
-C++17 · Zstandard · MIT · Experimental v0.6.0
+[**Play the demo**](https://waltwildwest.github.io/wind-splat/) · [Download Showa](https://waltwildwest.github.io/wind-splat/showa/showa.wsp) · [See a prediction](https://waltwildwest.github.io/wind-splat/#inside) · [How it works](docs/Inside.md) · [Measurements](docs/Measurements.md) · [Wire format](docs/Format.md) · [Godot](docs/Godot.md) · [Metal](docs/Metal.md)
 
-[**Play the interactive demo**](https://waltwildwest.github.io/wind-splat/) · [Download the koi stream](https://waltwildwest.github.io/wind-splat/pond/koi.wsp) · [Measurements](docs/Measurements.md) · [Wire format](docs/Format.md) · [Godot](docs/Godot.md) · [Metal](docs/Metal.md)
+[![The Showa butterfly koi swimming in a pool. Click to tilt the camera and relight the splats.](docs/showa/swim.webp)](https://waltwildwest.github.io/wind-splat/)
 
-[![Two swimming koi rendered from decoded 3D samples. Open the interactive demo.](docs/pond.gif)](https://waltwildwest.github.io/wind-splat/)
+**39.04 MB of fitted splats → 7.81 MB, including the seek index.** The six-second swim contains 2,440,249 Gaussian records. WindSplat reconstructs every byte in order. Open the [player](https://waltwildwest.github.io/wind-splat/#compression) to verify all 48 drawings against their pre-encode fingerprints.
 
-Store a sequence of splat drawings in one file. Jump to a tick, recover the original records, then choose your own camera, lighting and renderer. A cold seek reads at most two packets. A held drawing needs no extra packet.
+We built WindSplat to compress drawings whose splat counts and footprints change as the subject moves. The encoder predicts where a footprint belongs, what it looks like and when it may split or merge. It stores the corrections along with any information needed to repeat those predictions. The file format, prediction and playback code are here. Entropy coding uses rANS and Zstandard.
 
-The demo generates a four-second loop of two koi entirely in C++. Each drawing contains 25,248 individual 3D Gaussians. The camera and water are added during rendering. Run it offline, change the generator, or supply your own binary splat sequence.
+| Sample | Record bytes → full stream | Compression | Compared with its own SH0 PLY export |
+|---|---:|---:|---:|
+| [Showa, single-view relief](https://waltwildwest.github.io/wind-splat/) | 39.04 MB → 7.81 MB | **5.00×** | **17.50×** |
+| [Procedural pair, full 3D](https://waltwildwest.github.io/wind-splat/?sample=pond) | 77.56 MB → 9.70 MB | **7.99×** | **13.99×** |
 
-### What you get
+The last column starts with larger binary PLY exports of these two samples. A strict adapter rebuilt every exported byte after compression. Its input is limited to these particular layouts and representable values. [See the SPZ, SOG and raw float controls](docs/Measurements.md#ply-comparison) before generalizing these numbers to other scenes.
 
-- **Ordered animation** for sequences of 32-byte records. The [koi demo](examples/pond.cpp) compresses 77.56 MB into a 9.70 MB stream. Temporal prediction saves 18.73% compared with independent packets at level 16. These are sample results.
-- **Registered animation** for 16-byte splats fitted to a camera grid. Explore block motion, persistent matches, split and merge prediction and accelerated decoding. [Run the registered example in Godot](docs/Godot.md#registered-pond) or [get its WSP6 file](https://waltwildwest.github.io/wind-splat/pond/registered.wsp). It compresses 30.22 MB of fitted records into 6.12 MB.
-- **Playback** through the C++ library, the [Godot viewer](docs/Godot.md) or an optional [Metal path](docs/Metal.md) for compatible WSP6 streams. The [web demo](docs/pond/reader.mjs) reads the bundled WSP2 stream directly.
+- **Seek directly.** Once the directory is loaded, read one keyframe and at most one delta to reach any drawing. A held pose occupies one packet regardless of duration.
+- **Inspect the codec.** [Follow splat 28,672](docs/Inside.md#a-real-color-correction) through the actual C++ predictor. The web demo runs the WSP6 decoder in WebAssembly. It renders water, lighting and shadow locally.
+- **Measure it.** Showa used 54.48% less storage than the smallest of [six Zstandard controls](docs/Measurements.md#zstandard-controls) on the same records. On the ordered 3D pair one whole-clip archive was smaller. It lacks a seek index.
+- **Play it in engine.** Use the C++ reader or the [Godot example](docs/Godot.md#showa). On supported Macs the [optional Metal reader](docs/Metal.md) reconstructs registered WSP6 data into GPU surfaces.
 
-WindSplat starts with fitted splats. It preserves the input records, their order and the authored timing. Converting images, video, PLY or SPZ into splats is a separate step.
+Showa was fitted from a Kling 4.5 animation of an original keyframe. The fit gives the fish shallow depth for parallax and light. The [3D pair](examples/pond.cpp) is entirely procedural and supports a full orbit. Lossless compression starts with the splat records. [Turning a video into those records](docs/Inside.md#fit-a-shot-of-your-own) is a separate, lossy step.
 
 ## Build and run
 
@@ -28,13 +32,16 @@ Use a little-endian machine, a C++17 compiler, CMake 3.20+ and Zstandard develop
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
+build/wsp info docs/showa/showa.wsp
+build/wsp verify docs/showa/showa.wsp
+build/wsp-compare docs/showa/showa.wsp 9 --whole
 build/pond make pond.wsp
 build/wsp info pond.wsp
 build/wsp verify pond.wsp
 build/wsp bench pond.wsp
 ```
 
-The two ready-to-play files are [the ordered 3D koi](docs/pond/koi.wsp) for the web demo and [the registered pond](docs/pond/registered.wsp) for the WSP6 example. Try `build/wsp info docs/pond/registered.wsp` or `build/wsp bench docs/pond/registered.wsp`.
+This repository includes [Showa](docs/showa/showa.wsp), the [ordered 3D pair](docs/pond/koi.wsp) and a [second fit of the pair](docs/pond/registered.wsp) for testing the WSP6 path. Run `build/wsp bench docs/showa/showa.wsp` to time decoding on your machine.
 
 The generator decodes every drawing and compares it against the original before reporting success. The preview renderer writes a sequence of PPM images. To make a silent movie with FFmpeg, run
 
@@ -148,7 +155,7 @@ The packet traversal, camera data, drawing times, independent keys and painter o
 
 ## Reproduce the sample measurement
 
-For both the ordered and registered experiments, run `python3 tools/measure.py build` from the repository root. This uses temporary storage and compares every output drawing to its corresponding input. [Measurements and commands](docs/Measurements.md) include the WSP3–6 sizes, browser test and GPU checks.
+Run `python3 tools/measure.py build --baselines --independent` from the repository root for all three samples. Use `--profile showa` to isolate the lead shot. The [measurements](docs/Measurements.md) cover the WSP3–6 stages, whole-clip controls, PLY exports and GPU checks.
 
 To repeat only the ordered comparison by hand, use the `pond.wsp` produced above.
 
@@ -186,8 +193,8 @@ Consume or copy the buffer before the next decode. Keep a decoder per thread. A 
 
 ## Scope and status
 
-This is an experimental codec for **already fitted** splats. It does not infer geometry from a video, parse PLY or SPZ, or reconstruct hidden surfaces. Camera-registered art still has a limited viewing range. There is no audio stream, image synthesis, pruning or lossy quantization. Each drawing needs 1–1,048,576 points, with up to 1,000,000 drawings in a stream. Start a new stream at a change of record width.
+The codec accepts **already fitted** 16- or 32-byte records. It preserves the input bytes, order and timing. It has no audio stream, image synthesis, pruning or lossy quantization. Camera-registered art has a limited viewing range. The separate matte example estimates visible depth. The optional benchmark adapter handles two specific PLY layouts. General PLY or SPZ import is outside the native CLI. Each drawing needs 1–1,048,576 points, with up to 1,000,000 drawings per stream. Start a new stream at a change of record width.
 
 Use trusted local inputs and a current libzstd. CRCs detect accidental damage. They do not authenticate files. Use independent resource limits and isolation for untrusted uploads. The format can change before 1.0. Keep your original assets.
 
-The code, original procedural samples and preview are [MIT licensed](LICENSE). [Third-party notices](NOTICE.md) cover the web fonts, JavaScript Zstandard decoder and external libraries. No game assets or third-party footage are required.
+The code and samples are offered under the [MIT license](LICENSE). [Credits and third-party notices](NOTICE.md) cover the artwork, fonts, browser runtimes and libraries. All three sample files work offline with the native tools.

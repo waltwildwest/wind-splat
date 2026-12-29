@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>WindSplat — Lossless animation for 3D Gaussian splats</title>
-  <meta name="description" content="Play, rotate and inspect two koi decoded from a 9.70 MB WindSplat stream. An open-source C++ codec for lossless, seekable Gaussian splat animation.">
+  <title>WindSplat — A lossless codec for animated Gaussian splats</title>
+  <meta name="description" content="We built an open-source codec for animated Gaussian splats. See 39.04 MB become 7.81 MB, inspect its predictions and verify every drawing in your browser.">
   <link rel="canonical" href="https://waltwildwest.github.io/wind-splat/">
   <meta name="theme-color" content="#f8f7f2">
-  <meta property="og:title" content="WindSplat — Gaussian splats in motion">
-  <meta property="og:description" content="Lossless, seekable splat animation. Try the interactive koi demo and reproduce the compression results in C++.">
+  <meta property="og:title" content="WindSplat — A lossless codec for animated Gaussian splats">
+  <meta property="og:description" content="A six-second koi swim, 39.04 MB to 7.81 MB. Play the splats, inspect the predictions and verify the results.">
   <meta property="og:url" content="https://waltwildwest.github.io/wind-splat/">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://waltwildwest.github.io/wind-splat/preview.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Two koi rendered from animated Gaussian splats in a teal pond, alongside the WindSplat wordmark.">
+  <meta property="og:image:alt" content="Showa koi shown as shaded splats and as individual points. WindSplat restores 39.04 MB from 7.81 MB.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="WindSplat — Gaussian splats in motion">
+  <meta name="twitter:title" content="WindSplat — A lossless codec for animated Gaussian splats">
   <meta name="twitter:description" content="A lossless, seekable codec for animated 3D Gaussians. Open source under MIT.">
   <meta name="twitter:image" content="https://waltwildwest.github.io/wind-splat/preview.jpg">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
@@ -38,13 +38,14 @@
     <symbol id="start" viewBox="0 0 24 24"><path d="M6 4.5 19 12 6 19.5z" fill="currentColor"/></symbol>
     <symbol id="stop" viewBox="0 0 24 24"><path d="M8.4 5.5v13m7.2 0v-13" stroke-width="4"/></symbol>
     <symbol id="next" viewBox="0 0 24 24"><path d="M5.5 6 14 12l-8.5 6z" fill="currentColor"/><path d="M18 6v12"/></symbol>
-    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 15V5a2 2 0 0 1 2-2h10"/></symbol>
+    <symbol id="icon-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 15V5a2 2 0 0 1 2-2h10"/></symbol>
   </svg>
   <a class="skip" href="#demo">Skip to the player</a>
   <header class="wrap">
     <a href="#top" class="brand"><img src="mark.svg" width="38" height="38" alt="">WindSplat</a>
     <nav aria-label="Main">
       <a href="#compression">Compression</a>
+      <a href="#inside">How it works</a>
       <a href="#start-here">Quick start</a>
       <a href="https://github.com/waltwildwest/wind-splat#readme">Docs <svg aria-hidden="true"><use href="#external"/></svg></a>
     </nav>
@@ -54,43 +55,50 @@
     <section class="wrap intro" aria-labelledby="headline">
       <div class="lead">
         <div class="eyebrow"><b></b>Open source <span>·</span> v0.6.0 <span>·</span> MIT</div>
-        <h1 id="headline">Gaussian splats <br><em>in motion.</em></h1>
-        <p>A lossless codec for animated 3D Gaussian splats. Compress a sequence, jump to any drawing and render it from your own camera.</p>
+        <h1 id="headline">A lossless codec <br>for animated <br><em>Gaussian splats.</em></h1>
+        <p id="intro-copy">We built WindSplat to track what changes between drawings. It packs this six-second swim into <strong>7.81&nbsp;MB</strong>. Decode it and you get all <strong>39.04&nbsp;MB</strong> of fitted splats back, byte for byte.</p>
         <div class="actions">
           <a class="primary" href="https://github.com/waltwildwest/wind-splat/archive/refs/heads/main.zip" title="Download the C++ source and samples as a ZIP file">Get the codec <svg aria-hidden="true"><use href="#down"/></svg></a>
-          <a class="secondary" href="pond/koi.wsp" download="koi.wsp" title="Download koi.wsp · 9.70 MB">Sample .wsp<svg aria-hidden="true"><use href="#down"/></svg></a>
+          <a class="secondary" id="download" href="showa/showa.wsp" download="showa.wsp" title="Download showa.wsp · 7.81 MB">Sample .wsp<svg aria-hidden="true"><use href="#down"/></svg></a>
         </div>
       </div>
       <figure id="demo" aria-label="Interactive koi pond">
         <div class="stage" id="stage">
-          <img class="poster" src="pond/still.webp" alt="Two koi swimming in a turquoise pond, rendered from the example stream." fetchpriority="high">
-          <canvas id="pond" width="960" height="650" tabindex="0" aria-label="3D koi. Drag or use W A S D to orbit. Left and right arrows step, space plays or pauses and R resets the view."></canvas>
+          <img class="poster" id="poster" src="showa/still.webp" alt="An ivory, red and ink-black butterfly koi swimming in a jade pool, rendered from Showa splats." fetchpriority="high">
+          <canvas id="pond" width="960" height="650" tabindex="0" aria-label="Showa koi. Drag or use W A S D to tilt the relief and change the light. Left and right arrows step, space plays or pauses and R resets the view."></canvas>
           <div class="tools">
-            <button type="button" id="reset" title="Reset view (R)" disabled><svg aria-hidden="true"><use href="#orbit"/></svg><span>Drag to orbit</span></button>
+            <button type="button" id="reset" title="Reset view (R)" disabled><svg aria-hidden="true"><use href="#orbit"/></svg><span>Drag to tilt</span></button>
             <div class="modes" role="group" aria-label="Display mode">
               <button type="button" id="splats" aria-pressed="true" disabled>Splats</button>
               <button type="button" id="points" aria-pressed="false" disabled>Points</button>
+              <button type="button" id="depth" aria-pressed="false" disabled>Depth</button>
             </div>
           </div>
           <div class="status" id="status" role="status">
-            <span id="message">Opening koi.wsp …</span>
-            <button type="button" id="load" hidden>Load demo · 9.70 MB</button>
+            <span id="message">Opening showa.wsp …</span>
+            <button type="button" id="load" hidden>Load demo · 7.81 MB</button>
           </div>
-          <noscript><p>Enable JavaScript to orbit this scene.</p></noscript>
+          <noscript><p>Enable JavaScript to explore this scene.</p></noscript>
           <div class="transport">
             <button type="button" id="play" aria-label="Play" disabled><svg aria-hidden="true"><use href="#start"/></svg></button>
             <button type="button" id="previous" aria-label="Previous drawing" title="Previous drawing" disabled><svg aria-hidden="true"><use href="#next"/></svg></button>
             <button type="button" id="nextFrame" aria-label="Next drawing" title="Next drawing" disabled><svg aria-hidden="true"><use href="#next"/></svg></button>
-            <input id="seek" type="range" value="0" min="0" max="95" aria-label="Drawing" disabled>
-            <span id="counter">01<span> / 96</span></span>
+            <input id="seek" type="range" value="0" min="0" max="47" aria-label="Drawing" disabled>
+            <span id="counter">01<span> / 48</span></span>
           </div>
         </div>
-        <figcaption><span><strong>Koi pond</strong> <span class="profile">WSP2</span></span><span>25,248 splats per drawing <i>·</i> 24 fps</span></figcaption>
+        <figcaption>
+          <span class="samples" role="group" aria-label="Choose a sample">
+            <button id="choose-showa" type="button" aria-pressed="true">Showa <span class="profile">WSP6</span></button>
+            <button id="choose-pond" type="button" aria-pressed="false">3D pair <span class="profile">WSP2</span></button>
+          </span>
+          <span id="sample-note" title="Each drawing holds for three ticks at 24 frames per second">6 s <i>·</i> 24 fps <i>·</i> On threes</span>
+        </figcaption>
       </figure>
     </section>
     <section class="wrap results" aria-label="Koi sample results">
-      <div><strong>7.99<em>×</em></strong><span>compression<br>on this sample</span></div>
-      <div><strong>96<em>/</em>96</strong><span>drawings restored<br>byte for byte</span></div>
+      <div><strong id="ratio">5.00<em>×</em></strong><span>compression of<br>fitted records</span></div>
+      <div><strong id="ply-ratio">17.50<em>×</em></strong><span><a href="#formats" id="see-formats">compared with<br>our PLY export ↘</a></span></div>
       <div><strong>1<em>–</em>2</strong><span>packets to decode<br>any drawing</span></div>
     </section>
     <section id="compression" class="wrap explain">
@@ -100,14 +108,15 @@
       </div>
       <div class="columns">
         <article>
-          <h3>From 77.56 MB to 9.70 MB</h3>
-          <p>First, compress each drawing on its own. Then let nearby drawings reuse a keyframe. On these koi, that second step saves another <strong>18.7%</strong>.</p>
-          <div class="bars" aria-label="Complete stream sizes in decimal megabytes">
-            <div title="77,561,856 bytes"><span>Raw splats</span><strong>77.56 MB</strong><i style="--width:100%"></i></div>
-            <div title="11,940,948 bytes"><span>Independent drawings</span><strong>11.94 MB</strong><i style="--width:15.395%"></i></div>
-            <div title="9,704,009 bytes"><span>Keyframes + deltas</span><strong>9.70 MB</strong><i style="--width:12.512%"></i></div>
+          <h3 id="storage-title">39.04 MB in, 7.81 MB out</h3>
+          <p id="storage-copy">We tested the same fitted records six ways with Zstandard. Even with its seek index, WindSplat used <strong>54.5% less space</strong> than the smallest of those files.</p>
+          <div class="bars" id="storage" aria-label="Sizes in decimal megabytes">
+            <div title="39,043,984 bytes"><span>Raw splats</span><strong>39.04 MB</strong><i style="--width:100%"></i></div>
+            <div title="25,497,518 bytes"><span>Zstd per drawing</span><strong>25.50 MB</strong><i style="--width:65.31%"></i></div>
+            <div title="17,157,441 bytes"><span>Byte shuffle + Zstd, whole clip</span><strong>17.16 MB</strong><i style="--width:43.94%"></i></div>
+            <div title="7,809,602 bytes"><span>WindSplat · WSP6</span><strong>7.81 MB</strong><i style="--width:20.00%"></i></div>
           </div>
-          <p class="note">Four seconds of synthetic, ordered 32-byte records. Both streams use Zstandard level 16. Results vary with motion and point order.</p>
+          <p class="note" id="storage-note">Showa · 2,440,249 fitted records at 16 bytes each. Zstd 1.5.7, level 9. Sharing keys saved 1.91% over independent WSP6 packets. Most savings came from spatial structure within each drawing. Fitting is a separate, lossy step.</p>
           <a class="text-link" href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Measurements.md">Reproduce the numbers <svg aria-hidden="true"><use href="#external"/></svg></a>
         </article>
         <article>
@@ -117,25 +126,58 @@
             <div class="legend"><span>Keyframe</span><span>Delta</span><span>Selected</span></div>
             <div class="graph">
               <div id="packets" aria-hidden="true"></div>
-              <input id="select" type="range" min="0" max="95" value="18" aria-label="Inspect packet for drawing">
+              <input id="select" type="range" min="0" max="47" value="18" aria-label="Inspect packet for drawing">
             </div>
-            <div class="ticks"><span>01</span><span>24</span><span>48</span><span>72</span><span>96</span></div>
+            <div class="ticks" id="labels"><span>01</span><span>12</span><span>24</span><span>36</span><span>48</span></div>
             <div class="bill"><span id="cost"></span><strong id="bytes"></strong></div>
             <button type="button" class="text-link" id="jump">View drawing 19 <svg aria-hidden="true"><use href="#external"/></svg></button>
           </div>
-          <div id="empty-chart"><p class="note">Eight keyframes anchor 88 deltas. The index records the start time, hold length and byte offset of each drawing. Load the player to explore the packets.</p>
+          <div id="empty-chart"><p class="note"><span id="key-note">Thirteen keyframes anchor 35 deltas.</span> The index records the start time, hold length and byte offset of each drawing. Load the player to explore the packets.</p>
           <a href="#demo" class="text-link">Go to the player <svg aria-hidden="true"><use href="#external"/></svg></a></div>
         </article>
       </div>
-      <details id="registered">
+      <div id="verify-line">
+        <div><h3>Check every byte</h3>
+          <p id="checked" role="status">Run our C++ decoder in your browser and compare each drawing with its SHA-256 fingerprint from before compression.</p>
+        </div>
+        <button type="button" id="verify" disabled>Verify 48 drawings <svg aria-hidden="true"><use href="#next"/></svg></button>
+      </div>
+      <details class="comparison" id="formats" open>
         <summary>
-          <span>Registered splats <small>WSP3–6</small></span>
+          <span>How does it compare with SPZ and SOG?</span>
+          <span class="amount">Two samples · 144 drawings</span>
+        </summary>
+        <div class="columns">
+          <article>
+            <h3>Start with the same PLY files</h3>
+            <p>We exported the koi as 14 floats per splat, with no higher-order color terms. For Showa, that’s <strong>136.67 MB of PLY</strong>. Our adapter recovers the compact records, then WindSplat compresses them to <strong>7.81 MB</strong>. Decoding and exporting again reproduced every PLY byte.</p>
+            <p class="note">These exports come from our own data. The adapter rejects values it can’t reproduce. SPZ and SOG quantize each drawing separately. WindSplat can share information across drawings. These sizes describe the two samples only.</p>
+            <a class="text-link" href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Measurements.md#ply-comparison">Run this comparison <svg aria-hidden="true"><use href="#external"/></svg></a>
+          </article>
+          <div>
+            <table aria-label="Measured storage, all drawings, decimal megabytes">
+              <thead><tr><th scope="col">Size in MB</th><th scope="col">Showa</th><th scope="col">3D pair</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Binary PLY</th><td>136.67</td><td>135.77</td></tr>
+                <tr><th scope="row">WSP2 on float bits</th><td>56.89</td><td>12.43</td></tr>
+                <tr><th scope="row">SPZ · best of two orders</th><td>19.66</td><td>14.21</td></tr>
+                <tr><th scope="row">SOG</th><td>17.54</td><td>15.76</td></tr>
+                <tr><th scope="row">WindSplat + adapter</th><td>7.81</td><td>9.70</td></tr>
+              </tbody>
+            </table>
+            <p class="note">The float control keeps all 14 fields as raw bits. We also tested <a class="inline-link" href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Measurements.md#same-keyframes-and-seek-limit">prediction from the same keyframes</a> on the compact records.</p>
+          </div>
+        </div>
+      </details>
+      <details class="comparison" id="registered">
+        <summary>
+          <span>The 3D pair as a relief <small>WSP3–6</small></span>
           <span class="amount">30.22 MB → 6.12 MB</span>
         </summary>
         <div class="columns">
           <article>
-            <h3>The same koi, fitted to a grid</h3>
-            <p>This second sample projects the fish onto a 768 × 480 grid. It holds 48 drawings for one, two or three ticks each. The lossless comparison starts after fitting, with 1,888,648 new 16-byte records.</p>
+            <h3>A second fit of the 3D pair</h3>
+            <p>This benchmark projects the two procedural fish onto a 768 × 480 grid. It holds 48 drawings for one, two or three ticks each. The lossless comparison starts after fitting, with 1,888,648 new 16-byte records.</p>
             <p class="note">WSP5 gave the smallest file here. WSP6 adds 1,263 bytes and supports the optional Metal playback path.</p>
             <a class="text-link" href="pond/registered.wsp" download="registered.wsp">Download WSP6 <svg aria-hidden="true"><use href="#down"/></svg></a>
           </article>
@@ -155,25 +197,89 @@
         </div>
       </details>
     </section>
+    <section class="wrap explain" id="inside" aria-labelledby="inside-title">
+      <div class="section-title">
+        <div class="eyebrow"><b></b>How it works <span>·</span> WSP6</div>
+        <h2 id="inside-title">What did it <em>predict?</em></h2>
+        <p>For every splat, WindSplat estimates the color from nearby splats, a motion match in the keyframe or a mix of both. The stream stores the exact correction. Explore one real drawing below.</p>
+      </div>
+      <div id="probe-start" hidden><button type="button" class="text-link" id="open-probe">Open the Showa inspector <svg aria-hidden="true"><use href="#next"/></svg></button></div>
+      <div id="probe" hidden>
+        <div class="probe-views" aria-label="Actual color predictions, corrections and output on the same footprints">
+          <figure><canvas id="guess" width="600" height="390" role="img" aria-label="Koi with the decoder’s predicted colors"></canvas>
+            <figcaption>Predicted color</figcaption></figure>
+          <span class="operator" aria-hidden="true">+</span>
+          <figure><canvas id="error" width="600" height="390" role="img" aria-label="Brighter marks indicate larger color corrections"></canvas>
+            <figcaption>Correction strength</figcaption></figure>
+          <span class="operator" aria-hidden="true">=</span>
+          <figure class="target">
+            <div class="locator">
+              <canvas id="exact" width="600" height="390" role="button" tabindex="0" aria-label="Pick a splat from the restored drawing or press Enter for a worked example" aria-controls="trace"></canvas>
+              <i id="pin" hidden></i>
+            </div>
+            <figcaption>Restored color <button type="button" id="locate">Pick a splat</button></figcaption>
+          </figure>
+        </div>
+        <div class="probe-controls">
+          <label for="probe-frame">Drawing <strong id="picked">19</strong></label>
+          <input type="range" min="0" max="47" value="18" id="probe-frame">
+          <span id="probe-count"></span>
+        </div>
+        <div class="origin-bar" role="img" id="origin-bar" aria-label="Prediction sources"><i></i><i></i><i></i></div>
+        <div id="origin" class="origins"><span>Neighbors <b></b></span><span>Keyframe <b></b></span><span>Blend <b></b></span></div>
+        <p class="note">All three views use the recovered positions and shapes. Gold marks larger color corrections. Keyframes use neighboring splats alone.</p>
+        <details id="trace">
+          <summary>Trace one splat <small id="record-id"></small></summary>
+          <div class="record">
+            <div>
+              <h3 id="record-source">Blended prediction</h3>
+              <p>Pick a spot on the restored fish or step through the records. WindSplat stores green and two color differences. It adds the signed corrections to the prediction, wrapping at 256.</p>
+              <label for="record">Splat in drawing order</label>
+              <input type="range" id="record" min="1" max="53256" value="28672">
+            </div>
+            <div>
+              <div class="chips">
+                <div><i id="before"></i><span>Predicted <b id="guess-rgb"></b></span></div>
+                <div><i id="after"></i><span>Restored <b id="actual-rgb"></b></span></div>
+              </div>
+              <table aria-label="How three corrections recover the chosen color">
+                <thead><tr><th>Channel</th><th>Guess</th><th>Correction</th><th>Exact</th></tr></thead>
+                <tbody id="math">
+                  <tr><th>R − G</th><td></td><td></td><td></td></tr>
+                  <tr><th>G</th><td></td><td></td><td></td></tr>
+                  <tr><th>B − G</th><td></td><td></td><td></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+      </div>
+      <div class="steps">
+        <article><span>01 / Fit</span><h3>Keep the fine ink</h3><p>We sampled a Kling 4.5 swim on threes. Large footprints fill the white scales. Tiny ones follow the whiskers. An estimated depth and slope let you tilt and relight this single view.</p></article>
+        <article><span>02 / Compress</span><h3>Follow the tail</h3><p>As a fin bends, one footprint can split into several, or several can merge. The encoder tests those relationships, then packs the corrections with rANS and Zstandard.</p></article>
+        <article><span>03 / Decode</span><h3>Keep the timing</h3><p>One entry stores a drawing and how long to hold it. The player repeats that drawing for three ticks while water and lighting stay under the renderer’s control.</p></article>
+      </div>
+      <a class="text-link" href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Inside.md">Read the technical walkthrough <svg aria-hidden="true"><use href="#external"/></svg></a>
+    </section>
     <section id="start-here">
       <div class="wrap starter">
         <div class="install">
           <div class="eyebrow"><b></b>Quick start</div>
           <h2>Try it <em>locally.</em></h2>
           <p>Use a little-endian machine with Git, a C++17 compiler, CMake 3.20+ and the Zstandard development library.</p>
-          <p>Generate the koi from scratch and benchmark the published stream. The sample runs offline once you have the source and dependencies.</p>
+          <p>Verify the Showa stream, compare it with six Zstandard baselines and generate the procedural 3D pair offline.</p>
           <a class="text-link" href="https://github.com/waltwildwest/wind-splat#encode-your-own-shot">Encode your own sequence <svg aria-hidden="true"><use href="#external"/></svg></a>
         </div>
         <div class="shell">
-          <div><span>Terminal · macOS / Linux</span><button type="button" id="copy" hidden><svg aria-hidden="true"><use href="#copy"/></svg><span>Copy</span></button></div>
+          <div><span>Terminal · macOS / Linux</span><button type="button" id="copy" hidden><svg aria-hidden="true"><use href="#icon-copy"/></svg><span>Copy</span></button></div>
           <pre tabindex="0" aria-label="Quick start commands"><code id="commands">git clone https://github.com/waltwildwest/wind-splat.git
 cd wind-splat
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 build/pond make pond.wsp
-build/wsp verify docs/pond/koi.wsp
-build/wsp bench docs/pond/koi.wsp</code></pre>
+build/wsp verify docs/showa/showa.wsp
+build/wsp-compare docs/showa/showa.wsp 9 --whole</code></pre>
         </div>
       </div>
     </section>
@@ -184,10 +290,10 @@ build/wsp bench docs/pond/koi.wsp</code></pre>
       </div>
       <div class="resources">
         <a href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Format.md"><strong>Wire format <svg aria-hidden="true"><use href="#external"/></svg></strong><span>Ordered bytes, motion prediction, tracking and split or merge coding in WSP2–6.</span></a>
-        <a href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Godot.md"><strong>Godot viewer <svg aria-hidden="true"><use href="#external"/></svg></strong><span>Play both sample streams, explore lighting and check held drawings in Godot 4.5+.</span></a>
+        <a href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Godot.md"><strong>Godot viewer <svg aria-hidden="true"><use href="#external"/></svg></strong><span>Play the koi samples, explore lighting and check held drawings in Godot 4.5+.</span></a>
         <a href="https://github.com/waltwildwest/wind-splat/blob/main/docs/Metal.md"><strong>Metal playback <svg aria-hidden="true"><use href="#external"/></svg></strong><span>Use the optional Apple silicon reader for registered 16-byte WSP6 streams.</span></a>
       </div>
-      <p class="scope">WindSplat is an experimental codec for already fitted splats. Lossless means every input record, its order and its timing survive. Fitting splats from images and video is a separate step.</p>
+      <p class="scope">WindSplat is an experimental codec for already fitted splats. Lossless means every input record, its order and its timing survive. Showa is a fitted relief. The 3D pair supports a full orbit. Their compression ratios describe different starting records.</p>
     </section>
   </main>
   <footer class="wrap">

@@ -99,5 +99,10 @@ class Decoder {
     unsigned find(std::uint32_t tick) const; // absolute timeline tick, includes holds
     // One decoder per playback thread. References expire at next decode.
     const Bytes& decode(unsigned index);
+#ifdef WINDSPLAT_INSPECT
+    // Decode and return predicted RGB + color source per site in drawing order.
+    // The span is empty for non-lattice packets. Lifetime is the same as decode().
+    const Bytes& inspect(unsigned index);
+#endif
 };
 } // namespace windsplat

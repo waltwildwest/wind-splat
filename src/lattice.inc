@@ -924,6 +924,9 @@ void unpack(const Bytes& data, unsigned n, const Grid& g, unique_ptr<Lookup>& pr
     else
         cache->reset();
     Lookup& lookup = *cache;
+#ifdef WINDSPLAT_INSPECT
+    pose.unsorted_guide.resize(4 * n);
+#endif
     Point last{};
     auto recover = [&](auto layer, auto delta, unsigned start, unsigned stop) {
         for (unsigned i = start; i < stop; ++i) {
@@ -932,6 +935,21 @@ void unpack(const Bytes& data, unsigned n, const Grid& g, unique_ptr<Lookup>& pr
             auto pred = spatialTap<decltype(layer)::value>(s, last, lookup, i);
             if constexpr (decltype(delta)::value)
                 pred = compensate(g, s, pred, *past, field);
+#ifdef WINDSPLAT_INSPECT
+            // Capture the actual predictor immediately before residual addition.
+            // Convert the decorrelated (R-G,G,B-G) guess to display RGB.
+            auto* guide = pose.unsorted_guide.data() + 4 * i;
+            guide[0] = uint8_t(pred.r + pred.g);
+            guide[1] = pred.g;
+            guide[2] = uint8_t(pred.b + pred.g);
+            guide[3] = 0;
+            if constexpr (decltype(delta)::value) {
+                auto t = field.tile(s.p);
+                unsigned mode = field.data[t + 2 * field.count] & 3u;
+                if (mode && match(*past, s, field.get(t)))
+                    guide[3] = uint8_t(mode);
+            }
+#endif
             auto a = planesStart + i;
             p.z = pred.z + unzig(a[5 * n] + (a[6 * n] << 8));
             p.dx = pred.dx + a[7 * n];

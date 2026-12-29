@@ -17,6 +17,16 @@ godot --path build/pond-viewer --script res://pond.gd -- "$PWD/demo.wsp"
 
 On macOS the last command may need `/Applications/Godot.app/Contents/MacOS/Godot` in place of `godot`. For Homebrew installs set `CMAKE_PREFIX_PATH` to your Zstandard prefix. The CMake target copies the library and project files to the build tree. Use the library with a compatible engine architecture. Redistribution of your compiled plugin must account for the separate godot-cpp and Zstandard licenses.
 
+## Showa
+
+The [six-second Showa sample](showa/showa.wsp) uses 48 fitted drawings on a 1280 × 800 grid, held for three ticks each at 24 fps. After building the adapter, launch the viewer from the repository root.
+
+```sh
+godot --path build/pond-viewer --script res://relief.gd -- "$PWD/docs/showa/showa.wsp"
+```
+
+Drag to change the view and light, press **D** to see the splats or **L** to switch the light. The camera stays near the source view because Showa is a [single-view relief](Inside.md#before-compression). For a full orbit launch the procedural pair using the first command above.
+
 ## Registered pond
 
 The second viewer plays [registered.wsp](pond/registered.wsp) directly. It uses a 768 × 480 capture grid and 48 drawings held for one, two or three ticks. The fish are stored as splats. A shader renders the water at playback. The shadow uses the same batch and texture as the fish, so it requires no additional decode or upload.
@@ -45,7 +55,7 @@ Use the Compatibility renderer and its default render thread settings. Omit `--m
 
 ### Compare the two paths
 
-Append `--verify` after the stream path to freeze the background, check both fish are visible and compare every hold and revisit. Leave the window at the same size throughout both runs. The viewer requests exactly 48 pages across 96 ticks, followed by four seeks. Each printed digest covers the rendered viewport. Compare runs on the same machine, engine and graphics settings.
+Append `--verify` after the stream path to freeze the background, check visibility and compare every hold and revisit. Leave the window at the same size throughout both runs. The viewer requests exactly 48 pages across 96 ticks, followed by four seeks. Each printed digest covers the rendered viewport. Compare runs on the same machine, engine and graphics settings.
 
 ```sh
 godot --path build-bridge/pond-viewer --script res://relief.gd -- "$PWD/docs/pond/registered.wsp" --verify > cpu.log
@@ -55,6 +65,8 @@ grep '^WSP_PIXEL ' cpu.log > cpu.frames
 grep '^WSP_PIXEL ' metal.log > metal.frames
 test "$(wc -l < cpu.frames)" -eq 100 && cmp cpu.frames metal.frames
 ```
+
+To check Showa, substitute `docs/showa/showa.wsp` in both commands and replace both occurrences of `100` with `148`. The Showa run checks 144 ticks and four seeks. On the reference Mac all 148 pixel hashes agreed between CPU and Metal. This checks rendering consistency with a fixed background. Measure real-time frame delivery separately.
 
 Add `--capture /path/to/new.png` to save the thirteenth tick during verification. These checks read pixels back and intentionally step every tick. Use [the native verifier](Metal.md#measure-sustained-throughput) for throughput measurements.
 
@@ -74,4 +86,4 @@ The index stores 64 bytes per drawing on disk. Decoding keeps only one anchor an
 
 In C++ use `Prefetch queue(path, 1)` and keep a `windsplat::Bytes page` on the consumer. Call `queue.get(index, page)` to return its previous storage and receive the next drawing. The value-returning `get(index)` remains available. Returned storage can be reused in the eight slots. Each slot retains at most the smaller of the largest drawing and 32 MiB divided by six after consumption. The consumer keeps its last returned page. The Godot binding uses this exchange internally. Measure peak process memory as well as the logical queue.
 
-The example expects the 96-tick generator output at 24 fps and checks its layout. It uses isotropic splats, fixed submission order and orthographic projection. Transparency can change at extreme angles. The CPU example sorts by depth. For a general renderer handle nonuniform scale, quaternion rotation, visibility sorting, camera calibration and your own material model separately.
+The full-orbit `pond.gd` example expects the 96-tick generator output at 24 fps and checks its layout. It uses isotropic splats, fixed submission order and orthographic projection. Transparency can change at extreme angles. The CPU example sorts by depth. For a general renderer handle nonuniform scale, quaternion rotation, visibility sorting, camera calibration and your own material model separately.

@@ -2,6 +2,8 @@ build*/
 *.wsp
 !docs/pond/koi.wsp
 !docs/pond/registered.wsp
+!docs/showa/showa.wsp
+__pycache__/
 *.splat
 *.ppm
 *.mp4

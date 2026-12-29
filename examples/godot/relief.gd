@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: MIT
-# Godot 4.5+ Compatibility viewer for examples/relief.cpp. See docs/Godot.md.
+# Godot 4.5+ Compatibility viewer for both registered samples. See docs/Godot.md.
 extends SceneTree
 
-const TICKS := 96
+var tick_count := 96
+var showa := false
 const DRAWINGS := 48
 const FPS := 24.0
 const EXTRA_SEEKS := [7, 87, 24, 0]
@@ -46,9 +47,14 @@ func open_sample(path: String) -> bool:
     var magic := input.get_buffer(4).get_string_from_ascii()
     if magic not in ["WSP3", "WSP4", "WSP5", "WSP6"] or (metal and magic != "WSP6"):
         return false
-    for value in [DRAWINGS, 16, 24, 1, 768, 480]:
+    for value in [DRAWINGS, 16, 24, 1]:
         if input.get_32() != value:
             return false
+    var grid := Vector2i(input.get_32(), input.get_32())
+    showa = grid == Vector2i(1280, 800)
+    if not showa and grid != Vector2i(768, 480):
+        return false
+    tick_count = 144 if showa else 96
     input.close()
     var cls := "WindMetal" if metal else "WindStream"
     var file := "res://wind_metal.gdextension" if metal else "res://wind.gdextension"
@@ -66,7 +72,8 @@ func open_sample(path: String) -> bool:
     var capacity := 0
     for i in DRAWINGS:
         var entry: Array = metadata.get(ticks.size(), [])
-        if entry.size() != 4 or entry[0] != i or entry[3] != 1 + i % 3:
+        var hold := 3 if showa else 1 + i % 3
+        if entry.size() != 4 or entry[0] != i or entry[3] != hold:
             return false
         counts.append(entry[1])
         capacity = maxi(capacity, entry[1])
@@ -78,7 +85,7 @@ func open_sample(path: String) -> bool:
     batch.transform_format = MultiMesh.TRANSFORM_3D
     batch.instance_count = capacity
     batch.visible_instance_count = 0
-    return ticks.size() == TICKS and feed.prime(0)
+    return ticks.size() == tick_count and feed.prime(0)
 
 func _initialize():
     var args := OS.get_cmdline_user_args()
@@ -115,12 +122,14 @@ func _initialize():
     shadow = MultiMeshInstance3D.new()
     shadow.multimesh = batch
     shade.shader = fish.shader
+    for mat in [fish, shade]:
+        mat.set_shader_parameter("showa", showa)
     shade.render_priority = -5
     shade.set_shader_parameter("shadow_pass", true)
     shadow.material_override = shade
     root.add_child(shadow)
     root.window_input.connect(_input)
-    root.title = "WindSplat  ·  Registered koi  /  " + ("Metal" if metal else "CPU") + "  ·  Drag to tilt    Space to pause    D for dots    L for light    ← → to step"
+    root.title = "WindSplat  ·  " + ("Showa" if showa else "Registered koi") + "  /  " + ("Metal" if metal else "CPU") + "  ·  Drag to tilt    Space to pause    D for dots    L for light    ← → to step"
 
 func present(index: int) -> bool:
     if metal:
@@ -150,9 +159,9 @@ func present(index: int) -> bool:
 func _process(dt) -> bool:
     if done or waiting:
         return false
-    var tick := floori(elapsed * FPS) % TICKS
+    var tick := floori(elapsed * FPS) % tick_count
     if checking:
-        if sample == TICKS + EXTRA_SEEKS.size():
+        if sample == tick_count + EXTRA_SEEKS.size():
             var stats: Dictionary = feed.stats()
             if checked.size() != DRAWINGS or seen.size() != DRAWINGS or stats.get("requests", -1) != DRAWINGS + EXTRA_SEEKS.size():
                 fail("Expected 48 distinct drawings and one request per drawing plus four seeks")
@@ -161,7 +170,7 @@ func _process(dt) -> bool:
             done = true
             quit()
             return false
-        tick = sample if sample < TICKS else EXTRA_SEEKS[sample - TICKS]
+        tick = sample if sample < tick_count else EXTRA_SEEKS[sample - tick_count]
     visible_tick = tick
     var index := ticks[tick]
     if current != index and not present(index):
@@ -169,12 +178,12 @@ func _process(dt) -> bool:
         return false
     # Water moves on held ticks in playback. Freeze it during verification so a
     # repeated drawing must have the same pixels, even after a backward seek.
-    pond.set_shader_parameter("phase", 0.0 if checking else TAU * tick / TICKS)
+    pond.set_shader_parameter("phase", 0.0 if checking else TAU * tick / tick_count)
     if checking or (not capture.is_empty() and tick >= 12):
         waiting = true
         RenderingServer.frame_post_draw.connect(read_frame, CONNECT_ONE_SHOT)
     if not frozen:
-        elapsed = fmod(elapsed + dt, TICKS / FPS)
+        elapsed = fmod(elapsed + dt, tick_count / FPS)
     return false
 
 func read_frame():
@@ -195,16 +204,18 @@ func read_frame():
         if checked.has(current) and checked[current] != digest:
             fail("A held or revisited drawing changed")
             return
-        # The water alone is blue-green. Check that both warm koi are visible.
+        # The water alone is blue-green. Check both sides of the lone Showa
+        # or, on the procedural sample, the separate upper and lower fish.
         var visible := [0, 0]
         var size := image.get_size()
         for y in range(1, 36):
             for x in range(1, 64):
                 var color := image.get_pixel(int(x * size.x / 64.0), int(y * size.y / 36.0))
                 if color.r > .58 and color.r - color.b > .18:
-                    visible[0 if y < 18 else 1] += 1
+                    var first_side := x < 28 if showa else y < 18
+                    visible[0 if first_side else 1] += 1
         if mini(visible[0], visible[1]) < 18:
-            fail("The registered sample did not draw both koi")
+            fail("The registered koi did not draw across the expected regions")
             return
         checked[current] = digest
         seen[digest] = true
@@ -240,7 +251,7 @@ func _input(event):
                 shade.set_shader_parameter("tilt", tilt)
             KEY_LEFT, KEY_RIGHT:
                 frozen = true
-                var tick := posmod(visible_tick + (1 if event.keycode == KEY_RIGHT else -1), TICKS)
+                var tick := posmod(visible_tick + (1 if event.keycode == KEY_RIGHT else -1), tick_count)
                 elapsed = (tick + .25) / FPS
 
 func _finalize():

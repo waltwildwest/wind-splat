@@ -18,6 +18,8 @@ cd build-metal
 
 A 48-drawing [registered sample](pond/registered.wsp) exercises motion and contours. From `build-metal`, run `./wsp-metal-check reconstruct.metal ../docs/pond/registered.wsp 1 48`. You can [regenerate the data](Measurements.md#registered-animation) or [run it in Godot](Godot.md#registered-pond).
 
+For the fitted Showa swim run `./wsp-metal-check reconstruct.metal ../docs/showa/showa.wsp 1 48` from the same directory. This compares all drawings and another 48 seeks. The [Godot test](Godot.md#compare-the-two-paths) checks the rendered result.
+
 The optional fixture is a small six-drawing synthetic test with variable holds and a cut. Use a new filename. It exercises the real tree, prediction and entropy paths. For performance work supply your own full-size input. No production art is required to run the tests.
 
 `wsp-metal-check` takes the shader, stream, pass count and optional seek count. It rotates the three methods through each position across three passes. `cpu` is the regular decoder. `sort` also uses Metal but predicts depth on the host. `scan` uses Metal for depth and sorting. Redirect stdout to get a CSV file. Diagnostics and the final count go to stderr. The verifier compares records, padding, frame indices, holds and camera values. Additional random seeks exercise key dependencies. Comparisons and readbacks happen outside the timers.
